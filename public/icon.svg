@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fe0e6"/><stop offset=".45" stop-color="#1fa9c9"/><stop offset="1" stop-color="#0a4f86"/></linearGradient>
+    <radialGradient id="pearl" cx="40%" cy="35%" r="65%"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#f3ecff"/><stop offset="1" stop-color="#bfaee6"/></radialGradient>
+    <linearGradient id="clam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd9e6"/><stop offset="1" stop-color="#f39ab8"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#sea)"/>
+  <g>
+    <rect x="70" y="90" width="110" height="52" rx="14" fill="#ff7a8a"/>
+    <rect x="200" y="90" width="110" height="52" rx="14" fill="#9ff3e8"/>
+    <rect x="330" y="90" width="110" height="52" rx="14" fill="#ff9a6a"/>
+    <rect x="135" y="160" width="110" height="52" rx="14" fill="#ffb26b"/>
+    <rect x="265" y="160" width="110" height="52" rx="14" fill="#ff6fae"/>
+  </g>
+  <circle cx="300" cy="300" r="40" fill="url(#pearl)"/>
+  <path d="M120 410 Q256 330 392 410 Q392 450 256 450 Q120 450 120 410Z" fill="url(#clam)"/>
+  <g stroke="#c0507a" stroke-opacity=".5" stroke-width="4" fill="none"><path d="M256 448 L160 400"/><path d="M256 448 L208 385"/><path d="M256 448 L256 380"/><path d="M256 448 L304 385"/><path d="M256 448 L352 400"/></g>
+</svg>
