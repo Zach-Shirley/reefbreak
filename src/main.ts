@@ -43,7 +43,8 @@ function hud() {
     lastLives = game.lives;
   }
   const n = (game.level % REEFS.length) + 1;
-  $('reef-name').textContent = game.tide > 1 ? `Tide ${game.tide} · Reef ${n}` : `Reef ${n}: ${game.reef.name}`;
+  const narrow = window.innerWidth < 600;
+  $('reef-name').textContent = game.tide > 1 ? `Tide ${game.tide} · Reef ${n}` : narrow ? `Reef ${n}` : `Reef ${n}: ${game.reef.name}`;
   $('best').textContent = `Best ${Math.max(store.best, game.score)}`;
 }
 
@@ -150,20 +151,24 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && run
 
 // Pointer: the shell follows your finger or mouse; a tap or click launches.
 // Mouse: the shell sits under the cursor. Touch: drag anywhere and the shell moves with your thumb.
-let drag: { id: number; x: number; px: number } | null = null;
+let drag: { id: number; x: number; px: number; moved: number } | null = null;
 canvas.addEventListener('pointermove', e => {
   if (!running || paused) return;
   if (e.pointerType === 'mouse') target = Math.max(0, Math.min(W, view.toField(e.clientX)));
-  else if (drag && e.pointerId === drag.id) target = Math.max(0, Math.min(W, drag.px + ((e.clientX - drag.x) / view.scale) * 1.3));
+  else if (drag && e.pointerId === drag.id) { drag.moved = Math.max(drag.moved, Math.abs(e.clientX - drag.x)); target = Math.max(0, Math.min(W, drag.px + (e.clientX - drag.x) / view.scale)); }
 });
 canvas.addEventListener('pointerdown', e => {
   unlock();
   if (!running || paused) return;
-  if (e.pointerType === 'mouse') target = Math.max(0, Math.min(W, view.toField(e.clientX)));
-  else drag = { id: e.pointerId, x: e.clientX, px: game.px };
-  launch = true;
+  if (e.pointerType === 'mouse') { target = Math.max(0, Math.min(W, view.toField(e.clientX))); launch = true; }
+  else drag = { id: e.pointerId, x: e.clientX, px: game.px, moved: 0 };
 });
-const endDrag = (e: PointerEvent) => { if (drag && e.pointerId === drag.id) drag = null; };
+// on touch, only a tap (not a drag) launches, so steering never fires the pearl by accident
+const endDrag = (e: PointerEvent) => {
+  if (!drag || e.pointerId !== drag.id) return;
+  if (e.type === 'pointerup' && drag.moved < 12 && running && !paused) launch = true;
+  drag = null;
+};
 canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', endDrag);
 
 // ---------- loop ----------
