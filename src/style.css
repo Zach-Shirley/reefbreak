@@ -79,3 +79,5 @@ html, body { margin: 0; height: 100%; background: #06243f; overflow: hidden; tou
 .pearl { width: 12px; height: 12px; border-radius: 50%; display: inline-block; background: radial-gradient(circle at 35% 35%, #fff, #e9e0ff 60%, #b9a8e0); }
 .pearl.out { opacity: 0.25; }
 #reef-name { font-size: 13px; }
+.hint { position: fixed; left: 50%; top: 58%; transform: translateX(-50%); width: max-content; max-width: min(92vw, 420px); padding: 9px 16px; border-radius: 18px; text-align: center; font-weight: 800; font-size: 15px; background: rgba(4, 40, 70, 0.86); border: 1px solid rgba(255, 255, 255, 0.25); pointer-events: none; }
+.hint[hidden] { display: none; }

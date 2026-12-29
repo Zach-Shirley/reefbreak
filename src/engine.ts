@@ -2,6 +2,8 @@
 export const W = 360, H = 540;
 export const COLS = 10, BW = 32, BH = 15, GAP = 2, LEFT = (W - (COLS * (BW + GAP) - GAP)) / 2, TOP = 64;
 export const PADDLE_Y = 494, PADDLE_H = 12, PADDLE_W = 64, WIDE_W = 100, BALL_R = 6;
+/** blocks to break before a wave is ready */
+export const WAVE_FULL = 10;
 
 export type BrickKind = 'coral' | 'glass' | 'shell' | 'stone' | 'oyster';
 export interface Brick { x: number; y: number; w: number; h: number; kind: BrickKind; hp: number; max: number; col: number; row: number; flash: number; }
@@ -9,7 +11,7 @@ export interface Ball { x: number; y: number; vx: number; vy: number; stuck: boo
 export type PowerKind = 'wide' | 'multi' | 'slow' | 'life';
 export interface Power { x: number; y: number; kind: PowerKind; }
 export interface Reef { name: string; rows: string[]; }
-export type Event = 'wall' | 'paddle' | 'hit' | 'break' | 'stone' | 'power' | 'catch' | 'lost' | 'life' | 'clear' | 'gameover' | 'launch';
+export type Event = 'wall' | 'paddle' | 'hit' | 'break' | 'stone' | 'power' | 'catch' | 'lost' | 'life' | 'clear' | 'gameover' | 'launch' | 'ready' | 'wave';
 export interface Input { target: number | null; left: boolean; right: boolean; launch: boolean; }
 
 const KIND: Record<string, { kind: BrickKind; hp: number }> = {
@@ -39,6 +41,8 @@ export class Game {
   combo = 0;
   level = 0;   // index into reefs, counting past the end for later tides
   speed = 290;
+  wave = WAVE_FULL / 2;   // how full the wave is
+  waves = 0;
   over = false;
   cleared = false;
   events: Event[] = [];
@@ -73,6 +77,43 @@ export class Game {
     const ang = (this.rnd() * 0.6 - 0.3);
     b.vx = Math.sin(ang) * this.curSpeed; b.vy = -Math.cos(ang) * this.curSpeed;
     this.events.push('launch');
+  }
+  /** Send the wave: every loose pearl is swept toward a block it can reach, even one that was about to be lost. */
+  surge() {
+    const loose = this.balls.filter(b => !b.stuck);
+    if (this.over || this.cleared || this.wave < WAVE_FULL || !loose.length) return false;
+    this.wave = 0; this.waves++;
+    const taken = new Set<Brick>();
+    for (const b of loose) {
+      b.y = Math.min(b.y, PADDLE_Y - BALL_R - 1);
+      const to = this.reachable(b, taken);
+      const dx = to ? to.x + to.w / 2 - b.x : 0, dy = to ? to.y + to.h / 2 - b.y : -1, m = Math.hypot(dx, dy) || 1;
+      if (to) taken.add(to);
+      b.vx = (dx / m) * this.curSpeed; b.vy = (dy / m) * this.curSpeed;
+    }
+    this.events.push('wave');
+    return true;
+  }
+  /** the nearest block with nothing in the way; blocks another pearl is going for come last */
+  reachable(b: Ball, taken = new Set<Brick>()): Brick | null {
+    let best: Brick | null = null, bd = Infinity;
+    for (const br of this.bricks) {
+      if (br.kind === 'stone') continue;
+      const tx = br.x + br.w / 2, ty = br.y + br.h / 2, d = Math.hypot(tx - b.x, ty - b.y);
+      if (Math.abs(ty - b.y) < d * 0.3 || d + (taken.has(br) ? 1000 : 0) >= bd) continue;
+      if (this.clearTo(b, br, tx, ty, d)) { best = br; bd = d + (taken.has(br) ? 1000 : 0); }
+    }
+    return best;
+  }
+  private clearTo(b: Ball, br: Brick, tx: number, ty: number, d: number) {
+    const near = this.bricks.filter(o => o !== br && o.x < Math.max(b.x, tx) + BALL_R && o.x + o.w > Math.min(b.x, tx) - BALL_R && o.y < Math.max(b.y, ty) + BALL_R && o.y + o.h > Math.min(b.y, ty) - BALL_R);
+    const hits = (o: Brick, x: number, y: number) => Math.hypot(x - Math.max(o.x, Math.min(x, o.x + o.w)), y - Math.max(o.y, Math.min(y, o.y + o.h))) < BALL_R;
+    for (let s = 0; s < d; s += 4) {
+      const x = b.x + ((tx - b.x) * s) / d, y = b.y + ((ty - b.y) * s) / d;
+      if (hits(br, x, y)) return true;
+      if (near.some(o => hits(o, x, y))) return false;
+    }
+    return true;
   }
   get curSpeed() { return this.slowLeft > 0 ? this.speed * 0.7 : this.speed; }
 
@@ -182,6 +223,7 @@ export class Game {
     if (br.hp > 0) { this.events.push('hit'); return; }
     this.bricks = this.bricks.filter(x => x !== br);
     this.combo++;
+    if (this.wave < WAVE_FULL && ++this.wave === WAVE_FULL) this.events.push('ready');
     this.score += POINTS[br.kind] * Math.min(8, this.combo);
     this.events.push('break');
     this.speed = Math.min(this.maxSpeed, this.speed + 2.5);

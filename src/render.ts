@@ -1,5 +1,5 @@
 // Draws the sunlit reef, coral blocks, the clam-shell paddle and the pearl.
-import { BALL_R, H, PADDLE_H, PADDLE_Y, W, type Brick, type Game, type PowerKind } from './engine';
+import { BALL_R, H, PADDLE_H, PADDLE_Y, W, WAVE_FULL, type Brick, type Game, type PowerKind } from './engine';
 
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; c: string; r: number; }
 interface Bubble { x: number; y: number; r: number; v: number; }
@@ -14,6 +14,7 @@ export class Renderer {
   bubbles: Bubble[] = [];
   trail: { x: number; y: number }[][] = [];
   shake = 0;
+  waveT = 9;      // seconds since the last wave was sent
 
   constructor(public canvas: HTMLCanvasElement) {
     this.ctx = canvas.getContext('2d')!;
@@ -86,7 +87,10 @@ export class Renderer {
     }
     for (const b of g.bricks) this.brick(b, t);
     for (const p of g.powers) this.power(p.x, p.y, p.kind, t);
+    this.waveT += dt;
+    if (this.waveT < 0.7) this.waveFront(this.waveT / 0.7, t);
     this.paddle(g);
+    this.meter(g, t);
     // pearls and their trails
     while (this.trail.length < g.balls.length) this.trail.push([]);
     this.trail.length = g.balls.length;
@@ -149,6 +153,26 @@ export class Renderer {
       const n = b.max - b.hp;
       for (let i = 0; i < n; i++) { const x = b.x + 8 + i * 12; c.beginPath(); c.moveTo(x, b.y + 2); c.lineTo(x + 4, b.y + 7); c.lineTo(x + 1, b.y + 13); c.stroke(); }
     }
+    c.restore();
+  }
+
+  /** a crest of foam sweeping up the reef */
+  private waveFront(k: number, t: number) {
+    const c = this.ctx, y = H - (H + 60) * k, line = (d: number) => { c.beginPath(); for (let x = -10; x <= W + 10; x += 12) c.lineTo(x, y + d + Math.sin(x * 0.045 + t * 9) * 9); };
+    c.save(); c.globalAlpha = Math.min(1, (1 - k) * 2.5);
+    const wg = c.createLinearGradient(0, y - 10, 0, y + 110); wg.addColorStop(0, 'rgba(255,255,255,0.6)'); wg.addColorStop(1, 'rgba(180,255,250,0)');
+    c.fillStyle = wg; line(0); c.lineTo(W + 10, y + 120); c.lineTo(-10, y + 120); c.fill();
+    c.strokeStyle = '#ffffff'; c.lineWidth = 5; line(0); c.stroke();
+    c.restore();
+  }
+  /** the wave filling up, under the shell; it glows when ready */
+  private meter(g: Game, t: number) {
+    const c = this.ctx, w = 58, x = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, g.px)) - w / 2, y = PADDLE_Y + 23, k = g.wave / WAVE_FULL, full = k >= 1;
+    c.save();
+    if (full) { c.shadowColor = '#ffffff'; c.shadowBlur = 8 + Math.sin(t * 7) * 5; }
+    c.fillStyle = 'rgba(4,40,70,0.75)'; c.beginPath(); c.roundRect(x, y, w, 9, 4.5); c.fill(); c.shadowBlur = 0;
+    if (k > 0) { c.fillStyle = full ? '#ffffff' : '#7ff0ff'; c.beginPath(); c.roundRect(x + 1.5, y + 1.5, Math.max(6, (w - 3) * k), 6, 3); c.fill(); }
+    if (full) { c.strokeStyle = '#0a6f9c'; c.lineWidth = 1.8; c.beginPath(); for (let i = 0; i <= 44; i += 2) c.lineTo(x + 7 + i, y + 4.5 + Math.sin(i * 0.57 + t * 8) * 1.7); c.stroke(); }
     c.restore();
   }
 

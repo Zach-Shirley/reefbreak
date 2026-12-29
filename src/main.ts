@@ -1,5 +1,5 @@
 import './style.css';
-import { Game, W } from './engine';
+import { Game, W, WAVE_FULL } from './engine';
 import { REEFS } from './reefs';
 import { Renderer } from './render';
 import { getPrefs, setMusic, setSfx, sfx, unlock } from './audio';
@@ -46,6 +46,20 @@ function hud() {
   const narrow = window.innerWidth < 600;
   $('reef-name').textContent = game.tide > 1 ? `Tide ${game.tide} · Reef ${n}` : narrow ? `Reef ${n}` : `Reef ${n}: ${game.reef.name}`;
   $('best').textContent = `Best ${Math.max(store.best, game.score)}`;
+}
+
+// tips while you play, each until you've done it once
+const coarse = window.matchMedia('(pointer: coarse)').matches;
+const learned = new Set((localStorage.getItem('reefbreak.learned') || '').split(','));
+function learn(what: string) { if (!learned.has(what)) { learned.add(what); localStorage.setItem('reefbreak.learned', [...learned].filter(Boolean).join()); } }
+function hint() {
+  let text = '';
+  if (running && !paused && clearTimer <= 0) {
+    if (!learned.has('launch') && game.balls[0]?.stuck) text = coarse ? 'Drag to move the shell. Tap to launch the pearl' : 'Move with the mouse or ← →. Click or press Space to launch';
+    else if (!learned.has('wave') && game.wave >= WAVE_FULL && !game.balls[0]?.stuck) text = `${coarse ? 'Tap' : 'Click or press Space'} to send a wave: it sweeps the pearl to a block`;
+  }
+  if ($('hint').textContent !== text) $('hint').textContent = text;
+  $('hint').hidden = !text;
 }
 
 function gameOver() {
@@ -186,10 +200,15 @@ function frame(now: number) {
         banner(game.level % REEFS.length === 0 ? `The tide rises! Tide ${game.tide}` : `Reef ${n}: ${game.reef.name}`);
       }
     } else {
+      const stuck = game.balls.some(b => b.stuck);
       game.update(dt, { target, left: held.left, right: held.right, launch });
+      if (launch && !stuck && game.surge()) learn('wave');
       launch = false;
       for (const ev of game.drain()) {
-        if (ev === 'break') sfx('break', game.combo);
+        if (ev === 'launch') learn('launch');
+        if (ev === 'wave') { sfx('wave'); view.waveT = 0; }
+        else if (ev === 'ready') sfx('ready');
+        else if (ev === 'break') sfx('break', game.combo);
         else if (ev === 'lost') { sfx('lost'); view.shake = 0.35; if (!game.over) banner(`${game.lives} pearl${game.lives === 1 ? '' : 's'} left`); }
         else if (ev === 'gameover') { sfx('gameover'); gameOver(); }
         else if (ev === 'clear') {
@@ -204,6 +223,7 @@ function frame(now: number) {
     }
     hud();
   }
+  hint();
   // bursts for bricks that just disappeared
   if (prevKey !== game || prevLevel !== game.level) { prevKey = game; prevLevel = game.level; prevBricks = game.bricks.slice(); }
   for (const b of prevBricks) if (!game.bricks.includes(b)) view.brickBurst(b);
@@ -214,7 +234,7 @@ function frame(now: number) {
 let prevBricks = game.bricks.slice();
 let prevKey: Game = game, prevLevel = 0;
 requestAnimationFrame(frame);
-if (!localStorage.getItem('reefbreak.seenHow')) show('how'); else openMenu();
+openMenu();
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {}));

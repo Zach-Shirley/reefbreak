@@ -60,7 +60,7 @@ function noiseHit(t: number, vol: number, dur: number, freq: number) {
   n.connect(f).connect(g).connect(sfxBus); n.start(t);
 }
 
-export type Sfx = 'wall' | 'paddle' | 'hit' | 'break' | 'stone' | 'power' | 'catch' | 'lost' | 'life' | 'clear' | 'gameover' | 'launch' | 'click';
+export type Sfx = 'wall' | 'paddle' | 'hit' | 'break' | 'stone' | 'power' | 'catch' | 'lost' | 'life' | 'clear' | 'gameover' | 'launch' | 'ready' | 'wave' | 'click';
 // steel-pan voice: sine with a slightly sharp octave and a soft fifth partial
 function pan(bus: AudioNode, t: number, f: number, vol: number, dur = 0.6) {
   tone(bus, t, f, vol, dur, 'sine');
@@ -84,6 +84,8 @@ export function sfx(kind: Sfx, combo = 1) {
     case 'clear': [72, 77, 81, 84, 89, 93].forEach((m, i) => pan(sfxBus, t + i * 0.09, mtof(m), 0.09, 0.6)); break;
     case 'gameover': [72, 69, 65, 60].forEach((m, i) => pan(sfxBus, t + i * 0.18, mtof(m), 0.08, 0.6)); break;
     case 'launch': tone(sfxBus, t, 400, 0.06, 0.12, 'sine', 800); break;
+    case 'ready': [84, 91].forEach((m, i) => pan(sfxBus, t + i * 0.09, mtof(m), 0.06, 0.3)); break;
+    case 'wave': noiseHit(t, 0.16, 0.7, 700); tone(sfxBus, t, 180, 0.1, 0.5, 'sine', 620); break;
     case 'click': pan(sfxBus, t, mtof(84), 0.05, 0.2); break;
   }
 }

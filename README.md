@@ -14,6 +14,7 @@ Bounce a pearl off a clam-shell paddle and crack the coral, sea glass and shell 
 - Where the pearl lands on the shell sets its angle: the middle sends it straight up, the edges send it sideways.
 - Coral breaks in 1 hit, sea glass in 2, shell rock in 3. Grey stone never breaks. Purple oysters always drop a gift.
 - Breaking blocks in a row without touching the shell multiplies their points (up to ×8). Clearing a reef gives 100 points per pearl left.
+- Every 10 blocks fill a wave, shown under the shell. Click, tap or press Space to send it: it sweeps every pearl to the nearest block it can reach. Use it to save a pearl you're about to miss, to keep a combo going or to get the last block.
 - You start with 3 pearls. P or Esc pauses, and Enter continues on the end screen. Your best score and the furthest reef you've reached are saved, and the Reefs screen lets you start from any reef you've reached.
 
 ## Run it locally
@@ -34,7 +35,7 @@ Vite and TypeScript, drawn on a 2D canvas, with no runtime dependencies. `src/en
 
 ## Verification
 
-- `npm test` (18 tests): launching, wall and paddle bounces, paddle angle, block hits for each block type, losing pearls and game over, every gift, and clearing a reef into the next tide. A paddle bot that follows the pearl also clears each of the ten reefs, which shows no reef traps the pearl in an endless loop or hides a block it can't reach.
+- `npm test` (24 tests): launching, wall and paddle bounces, paddle angle, block hits for each block type, losing pearls and game over, every gift, the wave, and clearing a reef into the next tide. A paddle bot that follows the pearl also clears each of the ten reefs, which shows no reef traps the pearl in an endless loop or hides a block it can't reach.
 - Headless Chromium (Playwright): how-to and menu, a mouse-driven bot clearing reef 1 by itself with no pearls lost, moving to the next reef, pause (Space can't press a button by accident and Enter resumes), game over and restart, the best score being saved, keyboard movement, every reef's opening view, gifts, touch dragging in 390×844 and 812×375 layouts, and an offline reload under `/play/reefbreak/` served by the service worker. No console errors.
 - A separate AI agent play-tested the live site in a browser.
 - Not tested: real phones and how the music sounds on phone speakers.

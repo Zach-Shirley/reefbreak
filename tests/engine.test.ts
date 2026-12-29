@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BALL_R, Game, H, PADDLE_Y, W, buildBricks, type Input } from '../src/engine';
+import { BALL_R, Game, H, PADDLE_Y, W, WAVE_FULL, buildBricks, type Input } from '../src/engine';
 import { REEFS } from '../src/reefs';
 
 const idle: Input = { target: null, left: false, right: false, launch: false };
@@ -101,4 +101,40 @@ describe('every reef can be cleared', () => {
       expect(g.cleared, `${REEFS[i].name} after ${t.toFixed(0)}s, ${g.left} left`).toBe(true);
     });
   }
+});
+
+describe('the wave', () => {
+  const loose = (g: Game, x: number, y: number) => { g.balls = [{ x, y, vx: 100, vy: 260, stuck: false }]; };
+  it('fills one step for each block broken and is ready once', () => {
+    const g = new Game(REEFS, 0, 1); g.wave = WAVE_FULL - 1;
+    g.update(0.016, { ...idle, launch: true }); let ready = 0;
+    for (let i = 0; i < 4000 && g.score < 60; i++) { g.update(1 / 60, { ...idle, target: g.balls[0].x }); ready += g.drain().filter(e => e === 'ready').length; }
+    expect(g.wave).toBe(WAVE_FULL); expect(ready).toBe(1);
+  });
+  it('does nothing until it is full, or while the pearl waits on the shell', () => {
+    const g = new Game(one, 0, 1); g.wave = WAVE_FULL; expect(g.surge()).toBe(false);
+    loose(g, 100, 300); g.wave = WAVE_FULL - 1; expect(g.surge()).toBe(false); expect(g.balls[0].vy).toBe(260);
+  });
+  it('saves a pearl below the shell and sends it to the block', () => {
+    const g = new Game(one, 0, 1); loose(g, 40, PADDLE_Y + 25); g.px = 300; g.wave = WAVE_FULL;
+    expect(g.surge()).toBe(true); expect(g.wave).toBe(0);
+    for (let i = 0; i < 200 && !g.cleared; i++) g.update(1 / 60, idle);
+    expect(g.cleared).toBe(true); expect(g.lives).toBe(3);
+  });
+  it('keeps the combo, and splits pearls between blocks', () => {
+    const g = new Game([{ name: 't', rows: ['c........c'] }], 0, 1); g.combo = 4; g.wave = WAVE_FULL;
+    g.balls = [{ x: 180, y: 400, vx: 0, vy: 260, stuck: false }, { x: 182, y: 400, vx: 0, vy: 260, stuck: false }];
+    g.surge(); expect(g.combo).toBe(4); expect(Math.sign(g.balls[0].vx)).toBe(-Math.sign(g.balls[1].vx));
+  });
+  it('never picks a block behind stone', () => {
+    const g = new Game([{ name: 't', rows: ['....c.....', '...###....', '.........c'] }], 0, 1);
+    expect(g.reachable({ x: g.bricks[0].x + 16, y: 400, vx: 0, vy: 0, stuck: false })!.col).toBe(9);
+  });
+  it('the last block of every reef can be reached from somewhere near the shell', () => {
+    for (const r of REEFS) for (const b of buildBricks(r).filter(q => q.kind !== 'stone')) {
+      const g = new Game([r], 0, 1); g.bricks = g.bricks.filter(q => q.kind === 'stone' || (q.col === b.col && q.row === b.row));
+      let ok = false; for (let x = 10; x < W && !ok; x += 10) for (const y of [470, 300, 40]) if (g.reachable({ x, y, vx: 0, vy: 0, stuck: false })) { ok = true; break; }
+      expect(ok, `${r.name} ${b.col},${b.row}`).toBe(true);
+    }
+  });
 });
