@@ -52,11 +52,13 @@ function hud() {
 const coarse = window.matchMedia('(pointer: coarse)').matches;
 const learned = new Set((localStorage.getItem('reefbreak.learned') || '').split(','));
 function learn(what: string) { if (!learned.has(what)) { learned.add(what); localStorage.setItem('reefbreak.learned', [...learned].filter(Boolean).join()); } }
+let waveSince = 0;   // when this wave became ready: its tip goes away after five seconds, so it never sits over the pearl for long
 function hint() {
+  if (game.wave < WAVE_FULL) waveSince = 0; else if (!waveSince) waveSince = performance.now();
   let text = '';
   if (running && !paused && clearTimer <= 0) {
     if (!learned.has('launch') && game.balls[0]?.stuck) text = coarse ? 'Drag to move the shell. Tap to launch the pearl' : 'Move with the mouse or ← →. Click or press Space to launch';
-    else if (!learned.has('wave') && game.wave >= WAVE_FULL && !game.balls[0]?.stuck) text = `${coarse ? 'Tap' : 'Click or press Space'} to send a wave: it sweeps the pearl to a block`;
+    else if (!learned.has('wave') && waveSince && performance.now() - waveSince < 5000 && !game.balls[0]?.stuck) text = `${coarse ? 'Tap' : 'Click or press Space'} to send a wave: it sweeps the pearl to a block`;
   }
   if ($('hint').textContent !== text) $('hint').textContent = text;
   $('hint').hidden = !text;
